@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Ecosystem Navigator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0F172A;--surface:#1E293B;--surface-2:#273548;
+  --glass:rgba(255,255,255,0.025);--glass-border:rgba(255,255,255,0.06);
+  --glass-hover:rgba(255,255,255,0.055);
+  --lime:#A3FF12;--lilac:#C8A2FF;--lime-dim:rgba(163,255,18,0.12);--lilac-dim:rgba(200,162,255,0.12);
+  --red:#FF6B6B;--blue:#60A5FA;--orange:#FB923C;--cyan:#22D3EE;--pink:#F472B6;
+  --text:#F1F5F9;--text-muted:#94A3B8;--text-dim:#64748B;
+  --sidebar-w:260px;--topbar-h:52px;
+  --ease:cubic-bezier(0.4,0,0.2,1);
+}
+html{font-size:15px}
+body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);overflow:hidden;height:100vh;width:100vw;position:relative}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 10% 90%,rgba(163,255,18,0.025) 0%,transparent 50%),radial-gradient(ellipse at 90% 10%,rgba(200,162,255,0.035) 0%,transparent 50%),radial-gradient(ellipse at 50% 50%,rgba(30,41,59,0.4) 0%,transparent 80%);pointer-events:none;z-index:0}
+h1,h2,h3,h4,h5{font-family:'Syne',sans-serif;font-weight:700;line-height:1.2}
+a{color:var(--lime);text-decoration:none}
+a:hover{text-decoration:underline}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.08);border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.14)}
+#app{display:flex;height:100vh;width:100vw;position:relative;z-index:1}
+#sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);height:100vh;background:rgba(15,23,42,0.97);backdrop-filter:blur(40px);border-right:1px solid var(--glass-border);display:flex;flex-direction:column;overflow:hidden;transition:transform 0.35s var(--ease);z-index:100}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:var(--topbar-h);border-bottom:1px solid var(--glass-border);display:flex;align-items:center;padding:0 24px;gap:12px;background:var(--glass);backdrop-filter:blur(20px);flex-shrink:0}
+.content-wrap{flex:1;display:flex;overflow:hidden}
+#card-panel{width:34%;min-width:280px;max-width:400px;border-right:1px solid var(--glass-border);display:flex;flex-direction:column;overflow:hidden;background:rgba(15,23,42,0.2)}
+#detail-panel{flex:1;overflow-y:auto;padding:0}
+.sidebar-brand{padding:22px 20px 18px;border-bottom:1px solid var(--glass-border);flex-shrink:0}
+.sidebar-brand h1{font-size:1.05rem;letter-spacing:-0.02em;background:linear-gradient(135deg,var(--lime),var(--lilac));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sidebar-brand span{font-size:0.62rem;color:var(--text-dim);display:block;margin-top:3px;letter-spacing:0.1em;text-transform:uppercase}
+.sidebar-nav{flex:1;overflow-y:auto;padding:10px 0}
+.nav-group{margin-bottom:2px}
+.nav-gh{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:var(--text-muted);font-size:0.78rem;font-weight:500;transition:all 0.2s;user-select:none;position:relative}
+.nav-gh:hover{color:var(--text);background:var(--glass-hover)}
+.nav-gh.active{color:var(--text)}
+.nav-gh .ni{font-size:0.95rem;width:22px;text-align:center;flex-shrink:0}
+.nav-gh .arrow{margin-left:auto;font-size:0.55rem;color:var(--text-dim);transition:transform 0.25s var(--ease);display:inline-block}
+.nav-gh.open .arrow{transform:rotate(90deg)}
+.nav-items{max-height:0;overflow:hidden;transition:max-height 0.4s var(--ease)}
+.nav-items.open{max-height:600px}
+.nav-link{display:flex;align-items:center;gap:8px;padding:6px 20px 6px 52px;font-size:0.72rem;color:var(--text-dim);cursor:pointer;transition:all 0.2s;position:relative}
+.nav-link::before{content:'';position:absolute;left:36px;top:50%;width:4px;height:4px;border-radius:50%;background:var(--text-dim);opacity:0.3;transform:translateY(-50%);transition:all 0.2s}
+.nav-link:hover{color:var(--text);background:var(--glass-hover)}
+.nav-link:hover::before{opacity:1;background:var(--lime)}
+.nav-link.active{color:var(--lime);background:var(--lime-dim)}
+.nav-link.active::before{opacity:1;background:var(--lime);box-shadow:0 0 8px rgba(163,255,18,0.4)}
+.sidebar-foot{padding:14px 20px;border-top:1px solid var(--glass-border);font-size:0.58rem;color:var(--text-dim);text-align:center;letter-spacing:0.05em;flex-shrink:0}
+.breadcrumb{display:flex;align-items:center;gap:6px;font-size:0.73rem;color:var(--text-dim)}
+.breadcrumb .bc-cat{color:var(--text-muted)}
+.breadcrumb .bc-sep{opacity:0.4}
+.breadcrumb .bc-tool{color:var(--lime)}
+.topbar-right{margin-left:auto;font-family:'Syne',sans-serif;font-size:0.78rem;font-weight:600;color:var(--text-muted);letter-spacing:-0.01em}
+#menu-btn{display:none;background:none;border:1px solid var(--glass-border);color:var(--text);width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:1rem;align-items:center;justify-content:center;flex-shrink:0}
+.search-wrap{padding:10px 14px;border-bottom:1px solid var(--glass-border);flex-shrink:0}
+.search-box{width:100%;background:var(--glass);border:1px solid var(--glass-border);border-radius:8px;padding:7px 12px 7px 32px;color:var(--text);font-family:'DM Mono',monospace;font-size:0.77rem;outline:none;transition:border-color 0.2s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:10px center}
+.search-box::placeholder{color:var(--text-dim)}
+.search-box:focus{border-color:rgba(163,255,18,0.25)}
+.card-head{font-size:0.62rem;color:var(--text-dim);padding:8px 16px 2px;text-transform:uppercase;letter-spacing:0.08em;flex-shrink:0}
+.card-list{flex:1;overflow-y:auto;padding:4px 12px 12px}
+.card{background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:13px 15px;margin-bottom:6px;cursor:pointer;transition:all 0.25s var(--ease);position:relative;overflow:hidden;opacity:0;animation:cardIn 0.3s ease forwards}
+@keyframes cardIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(163,255,18,0.02),rgba(200,162,255,0.02));opacity:0;transition:opacity 0.3s}
+.card:hover{border-color:rgba(163,255,18,0.12);transform:translateX(2px)}
+.card:hover::after{opacity:1}
+.card.active{border-color:var(--lime);background:rgba(163,255,18,0.04);box-shadow:0 0 20px rgba(163,255,18,0.04)}
+.card.active::after{opacity:1}
+.card-name{font-family:'Syne',sans-serif;font-size:0.88rem;font-weight:700;margin-bottom:3px;position:relative;z-index:1}
+.card-desc{font-size:0.7rem;color:var(--text-muted);line-height:1.5;position:relative;z-index:1}
+.card-tag{display:inline-block;font-size:0.58rem;padding:2px 7px;border-radius:4px;margin-top:7px;font-weight:500;letter-spacing:0.04em;position:relative;z-index:1}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;padding:40px;color:var(--text-dim)}
+.empty-state .es-icon{font-size:2.6rem;margin-bottom:14px;opacity:0.25}
+.empty-state h3{font-family:'Syne',sans-serif;font-size:1rem;color:var(--text-muted);margin-bottom:6px}
+.empty-state p{font-size:0.75rem;max-width:260px;line-height:1.6}
+.detail-inner{padding:36px 40px;max-width:860px;animation:fadeSlide 0.35s ease forwards}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.dh{margin-bottom:28px}
+.dh .tag{display:inline-block;font-size:0.62rem;padding:3px 10px;border-radius:5px;font-weight:500;letter-spacing:0.04em;margin-bottom:14px}
+.dh h2{font-size:1.75rem;letter-spacing:-0.03em;margin-bottom:14px}
+.dh .desc{font-size:0.82rem;color:var(--text-muted);line-height:1.75;max-width:620px}
+.stats{display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap}
+.stat{background:var(--glass);border:1px solid var(--glass-border);border-radius:10px;padding:13px 16px;flex:1;min-width:110px}
+.stat-val{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;background:linear-gradient(135deg,var(--lime),var(--lilac));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-lbl{font-size:0.6rem;color:var(--text-dim);margin-top:2px;text-transform:uppercase;letter-spacing:0.06em}
+.radar-box{background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;padding:22px 28px;margin-bottom:26px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.radar-leg{display:flex;flex-direction:column;gap:7px;min-width:155px}
+.rl-item{display:flex;align-items:center;gap:9px;font-size:0.72rem;color:var(--text-muted)}
+.rl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.rl-val{margin-left:auto;color:var(--text);font-weight:500;min-width:30px;text-align:right}
+.ds{margin-bottom:22px}
+.ds h3{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-dim);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.ds h3::before{content:'';width:12px;height:2px;border-radius:1px}
+.ds.strength h3::before{background:var(--lime)}
+.ds.weak h3::before{background:var(--red)}
+.ds.use h3::before{background:var(--lilac)}
+.ds-list{list-style:none;display:flex;flex-direction:column;gap:5px}
+.ds-list li{font-size:0.78rem;color:var(--text-muted);padding:8px 12px;background:var(--glass);border-radius:7px;border:1px solid var(--glass-border);line-height:1.55;transition:border-color 0.2s}
+.ds-list li:hover{border-color:rgba(255,255,255,0.09)}
+.ds.strength .ds-list li{border-left:2px solid var(--lime)}
+.ds.weak .ds-list li{border-left:2px solid var(--red)}
+.ds.use .ds-list li{border-left:2px solid var(--lilac)}
+.cta{display:inline-flex;align-items:center;gap:8px;padding:10px 26px;background:linear-gradient(135deg,var(--lime),#8AE600);color:#0F172A;font-family:'Syne',sans-serif;font-weight:700;font-size:0.82rem;border:none;border-radius:10px;cursor:pointer;text-decoration:none;transition:all 0.25s;margin-top:10px}
+.cta:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(163,255,18,0.18);text-decoration:none}
+.cta .arr{transition:transform 0.2s}
+.cta:hover .arr{transform:translateX(4px)}
+.back-btn{display:none;align-items:center;gap:6px;background:none;border:1px solid var(--glass-border);color:var(--text);padding:6px 14px;border-radius:8px;cursor:pointer;font-family:'DM Mono',monospace;font-size:0.73rem;margin-bottom:18px}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:90;opacity:0;pointer-events:none;transition:opacity 0.3s}
+#overlay.show{opacity:1;pointer-events:all}
+.t-model{background:var(--lime-dim);color:var(--lime)}
+.t-platform{background:rgba(96,165,250,0.12);color:var(--blue)}
+.t-tool{background:var(--lilac-dim);color:var(--lilac)}
+.t-agent{background:rgba(251,146,60,0.12);color:var(--orange)}
+.t-local{background:rgba(34,211,238,0.12);color:var(--cyan)}
+.t-eco{background:rgba(244,114,182,0.12);color:var(--pink)}
+@media(max-width:900px){
+  #sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);z-index:101}
+  #sidebar.open{transform:translateX(0)}
+  #menu-btn{display:flex}
+  #card-panel{width:100%;max-width:none}
+  #detail-panel{position:fixed;inset:0;z-index:102;background:var(--bg);padding:0;overflow-y:auto;display:none}
+  #detail-panel.show{display:block}
+  .back-btn{display:flex}
+  .topbar-right{display:none}
+  .detail-inner{padding:20px 18px 40px}
+}
+@media(min-width:901px){.back-btn{display:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="overlay"></div>
+  <aside id="sidebar">
+    <div class="sidebar-brand">
+      <h1>AI Ecosystem</h1>
+      <span>Navigator &mdash; Knowledge OS</span>
+    </div>
+    <nav class="sidebar-nav" id="sidebar-nav"></nav>
+    <div class="sidebar-foot">29 tools &middot; 5 categories</div>
+  </aside>
+  <div id="main">
+    <div class="topbar">
+      <button id="menu-btn" aria-label="Menu">&#9776;</button>
+      <div class="breadcrumb" id="breadcrumb"></div>
+      <div class="topbar-right" id="topbar-right"></div>
+    </div>
+    <div class="content-wrap">
+      <div id="card-panel">
+        <div class="search-wrap"><input type="text" class="search-box" id="search" placeholder="Search tools..."></div>
+        <div class="card-head" id="card-head"></div>
+        <div class="card-list" id="card-list"></div>
+      </div>
+      <div id="detail-panel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS=[
+  {id:'models',   name:'Models',          sub:'AI Engines',       icon:'🧠'},
+  {id:'platforms',name:'Access Platforms', sub:'Plans & APIs',     icon:'⚙️'},
+  {id:'tools',    name:'Assistive Tools',  sub:'IDE / CLI',        icon:'🛠'},
+  {id:'agents',   name:'Agent Builders',   sub:'Full-stack AI',    icon:'🤖'},
+  {id:'local',    name:'Local / Self-host',sub:'Sovereignty Layer', icon:'🧱'}
+];
+
+const T=[
+// ── MODELS (5) ──
+{id:'glm-5.1',cat:'models',tag:'Model',tc:'t-model',
+ name:'GLM-5.1',
+ short:'Advanced open-weight multimodal LLM by Zhipu AI',
+ desc:'GLM-5.1 is Zhipu AI\'s flagship large language model, powering the Z.ai free agent platform. It supports text generation, complex reasoning, and agentic workflows with open-weight availability. Strong bilingual performance across Chinese and English, with competitive benchmarks against frontier closed models.',
+ st:['Open-weight with free access via Z.ai','Strong bilingual Chinese/English performance','Built-in agent and reasoning capabilities','Active research community and rapid iteration'],
+ we:['Smaller Western developer ecosystem vs GPT/Claude','Limited English-language documentation','Fewer third-party tool integrations'],
+ uc:['Conversational AI and chatbot building','Research and academic exploration','Agent development with open models','Chinese-language applications and content'],
+ url:'https://z.ai',m:{p:8,e:7,c:7,f:8,d:6}},
+
+{id:'kimi-model',cat:'models',tag:'Model',tc:'t-model',
+ name:'Kimi K2.6',
+ short:'Frontier model with Agent Swarm and ultra-long context by Moonshot AI',
+ desc:'Kimi K2.6 is Moonshot AI\'s latest flagship, featuring Agent Swarm for multi-skill parallel execution and Kimi Claw for autonomous 24/7 task handling. Known for industry-leading ultra-long context windows that enable processing of massive documents and codebases in a single pass.',
+ st:['Industry-leading ultra-long context window','Agent Swarm for parallel multi-skill execution','Kimi Claw for autonomous 24/7 task automation','Strong coding and reasoning benchmarks'],
+ we:['Primarily China-focused distribution','Limited English-language community resources','Ecosystem still maturing internationally'],
+ uc:['Long document analysis and summarization','Multi-agent autonomous workflows','Large codebase understanding and refactoring','Autonomous coding and research tasks'],
+ url:'https://www.kimi.com/',m:{p:9,e:7,c:6,f:9,d:6}},
+
+{id:'minimax-m2',cat:'models',tag:'Model',tc:'t-model',
+ name:'MiniMax M2.7',
+ short:'MoE model optimized for multimodal generation — text, video, and audio',
+ desc:'MiniMax M2.7 is a mixture-of-experts model designed for multimodal content generation. It powers text, video, and audio synthesis with high efficiency through its MoE architecture. Serves as the backbone for MiniMax\'s agent platform and creative tools.',
+ st:['True multimodal: text, video, and audio generation','Efficient MoE architecture for cost-effective inference','Strong creative and content generation quality','Integrated with MiniMax Agent platform'],
+ we:['Less focus on pure coding benchmarks','Limited public benchmark comparisons','Smaller developer community than Qwen or Llama'],
+ uc:['Multimodal content creation','Video and audio synthesis pipelines','Creative AI applications','Building agents with multimedia capabilities'],
+ url:'https://agent.minimax.io',m:{p:8,e:6,c:5,f:9,d:5}},
+
+{id:'qwen-model',cat:'models',tag:'Model',tc:'t-model',
+ name:'Qwen',
+ short:'World\'s largest open-source model family — 1B+ downloads',
+ desc:'Qwen is Alibaba Cloud\'s model family and the world\'s largest open-source model family with over one billion downloads. Includes Qwen-Max for advanced reasoning, Qwen-VL for vision tasks, and Qwen-Coder for programming. Available through Alibaba Cloud\'s Model Studio with enterprise-grade infrastructure.',
+ st:['World\'s largest open-source model family','Over 1 billion downloads — massive adoption','Multimodal variants (Qwen-Max, Qwen-VL, Qwen-Coder)','Enterprise support via Alibaba Cloud Model Studio'],
+ we:['Alibaba Cloud ecosystem complexity','Documentation quality varies across variants','Some advanced features require cloud platform'],
+ uc:['Enterprise AI deployment at scale','Vision and multimodal understanding','Multilingual applications (119 languages)','Research with state-of-the-art open models'],
+ url:'https://www.alibabacloud.com',m:{p:9,e:7,c:9,f:9,d:7}},
+
+{id:'deepseek',cat:'models',tag:'Model',tc:'t-model',
+ name:'DeepSeek',
+ short:'High-performance open reasoning model — DeepSeek-V3 & R1',
+ desc:'DeepSeek is a Chinese AI lab that has gained global attention with its DeepSeek-V3 and DeepSeek-R1 models, delivering reasoning performance competitive with frontier closed models at a fraction of the cost. DeepSeek-R1 pioneered large-scale reinforcement learning for chain-of-thought reasoning, while DeepSeek-V3 offers strong general-purpose capabilities. The chat.deepseek.com platform provides free access to these models with a clean conversational interface.',
+ st:['Competitive reasoning with frontier closed models','Extremely cost-efficient training and inference','DeepSeek-R1: pioneering RL-based chain-of-thought','Free access via chat.deepseek.com','Open-weight model releases'],
+ we:['Primarily China-based infrastructure','Limited English-language documentation','Privacy and data sovereignty concerns for some users','Occasional availability issues under high demand'],
+ uc:['Complex reasoning and mathematical problem solving','Code generation and debugging','Research and academic exploration','Cost-sensitive production inference','Chain-of-thought and step-by-step analysis'],
+ url:'https://chat.deepseek.com/',m:{p:9,e:8,c:8,f:8,d:6}},
+
+// ── PLATFORMS (6) ──
+{id:'claude-plat',cat:'platforms',tag:'Platform',tc:'t-platform',
+ name:'Anthropic (Claude)',
+ short:'AI platform with top-tier reasoning, Cowork, and safety focus',
+ desc:'Anthropic\'s platform offers Claude models renowned for complex reasoning, coding, and creative tasks. The "Think fast, build faster" philosophy pairs Claude\'s brainstorming with Cowork for collaborative building. Industry-leading safety research ensures reliable, aligned outputs.',
+ st:['Top-tier reasoning and coding performance','Cowork feature for collaborative building','Industry-leading safety and alignment research','Excellent instruction following and nuance handling'],
+ we:['Usage limits on free tier','Can be verbose in responses','Higher cost for API-heavy workflows'],
+ uc:['Complex reasoning and analysis','Code generation and debugging','Long-form content creation','Research and academic writing'],
+ url:'https://claude.com',m:{p:9,e:8,c:8,f:9,d:8}},
+
+{id:'alibaba-cloud',cat:'platforms',tag:'Platform',tc:'t-platform',
+ name:'Alibaba Cloud AI',
+ short:'Full-stack IaaS + MaaS + PaaS with Model Studio and PAI',
+ desc:'Alibaba Cloud provides a comprehensive IT infrastructure combining Cloud and AI. Model Studio enables fast GenAI app development using foundational models like Qwen-Max. Platform for AI (PAI) offers scalable ML lifecycle management from data labeling to deployment. Supports 119 languages with unified IaaS, MaaS, and PaaS.',
+ st:['Unified IaaS + MaaS + PaaS platform','Model Studio for rapid GenAI development','PAI for full ML lifecycle management','Supports 119 languages and dialects'],
+ we:['Complex ecosystem with steep learning curve','Primarily optimized for Alibaba/Qwen models','Regional availability differences'],
+ uc:['Enterprise AI infrastructure','ML pipeline management (PAI)','Rapid GenAI app prototyping (Model Studio)','Multilingual AI application deployment'],
+ url:'https://www.alibabacloud.com',m:{p:8,e:5,c:7,f:9,d:7}},
+
+{id:'fireworks',cat:'platforms',tag:'Platform',tc:'t-platform',
+ name:'Fireworks AI',
+ short:'High-performance inference with 3x speedup for open-source models',
+ desc:'Fireworks AI is a high-performance model inference platform that hosts open-source models including SDXL, Llama, and Mistral. Users report up to 3x speedup in response time after migration, making applications feel significantly more responsive and boosting engagement metrics.',
+ st:['Up to 3x faster inference vs alternatives','Hosts major open-source models (SDXL, Llama, Mistral)','Low latency for production workloads','Simple migration with measurable speed gains'],
+ we:['Inference-focused — not a training platform','Requires own model selection expertise','Pricing can scale with high-volume usage'],
+ uc:['Production inference at scale','Latency-sensitive applications','Open-source model deployment','Migrating from slower inference providers'],
+ url:'https://fireworks.ai',m:{p:9,e:7,c:6,f:7,d:7}},
+
+{id:'kimi-plat',cat:'platforms',tag:'Platform',tc:'t-platform',
+ name:'Kimi Platform',
+ short:'Moonshot AI platform with Agent Swarm and Kimi Claw automation',
+ desc:'The Kimi Platform provides access to Kimi K2.6 with its signature Agent Swarm and Kimi Claw capabilities. Agent Swarm enables multi-skill, multi-output parallel execution in a single go. Kimi Claw provides one-click autonomous operation that works 24/7 on delegated tasks.',
+ st:['Agent Swarm for parallel task execution','Kimi Claw: one-click 24/7 autonomous work','Integrated coding and reasoning','Ultra-long context processing'],
+ we:['Limited international availability','Chinese-language primary interface','Ecosystem still expanding'],
+ uc:['Autonomous task delegation','Multi-agent parallel workflows','Long document processing','24/7 automated coding and research'],
+ url:'https://www.kimi.com/',m:{p:8,e:7,c:5,f:8,d:5}},
+
+{id:'qwen-coder',cat:'platforms',tag:'Platform',tc:'t-platform',
+ name:'Qwen Coder',
+ short:'Alibaba Cloud\'s specialized coding platform powered by Qwen models',
+ desc:'Qwen Coder is Alibaba Cloud\'s dedicated coding platform built on top of Qwen\'s code-specialized models. Designed for developer workflows, it offers code generation, debugging, and refactoring capabilities tightly integrated with the broader Alibaba Cloud ecosystem.',
+ st:['Specialized for developer workflows','Powered by Qwen code-optimized models','Alibaba Cloud ecosystem integration','Competitive code generation quality'],
+ we:['Newer platform with growing community','Requires Alibaba Cloud account','Limited standalone documentation'],
+ uc:['Code generation and completion','Debugging and code refactoring','Developer productivity workflows','Alibaba Cloud-integrated development'],
+ url:'https://coder.qwen.ai/',m:{p:7,e:7,c:5,f:7,d:5}},
+
+{id:'textcortex',cat:'platforms',tag:'Platform',tc:'t-platform',
+ name:'TextCortex',
+ short:'AIaaS B2B platform — customizable agents, RAG, SaaS connectors',
+ desc:'TextCortex is a B2B generative AI platform focused on cognitive workflow automation for teams and enterprises. It combines customizable AI agents with personality, knowledge bases (RAG), connected tools (web search, code execution, SaaS connectors), and multi-model support (GPT-4, Claude, Llama). Features include a Python sandbox for data analysis, multimodal generation (text, image), and extensive enterprise connectors (Gmail, Slack, Salesforce, HubSpot, Notion, Google Drive). It positions itself as a "workforce augmented by AI" infrastructure — building specialized digital collaborators that operate within existing workflows with access to institutional knowledge.',
+ st:['Customizable agents with persona, knowledge base, and tools','Extensive enterprise connectors (Gmail, Slack, Salesforce, HubSpot, Notion)','Native RAG with vector-indexed knowledge bases','Multi-model support (GPT-4, Claude, Llama, open-source)','Integrated Python sandbox for data analysis','Multimodal: text, image generation, and image analysis','Reusable marketplace of templates and workflows'],
+ we:['Not a full-stack app builder (no code generation for complete apps)','SaaS dependency — no self-hosted option','Connector setup required for full value','Sandbox has no internet access (web search is separate)','No memory between conversations by default'],
+ uc:['Research and market intelligence','Content operations at scale (creation, localization, SEO)','Sales enablement (prospecting, personalized outbound)','Legal and compliance document analysis','Data analysis with spreadsheet/report generation','Enterprise knowledge management and internal Q&A'],
+ url:'https://app.textcortex.com',m:{p:8,e:7,c:6,f:9,d:7}},
+
+// ── TOOLS (12) ──
+{id:'claude-code',cat:'tools',tag:'CLI Agent',tc:'t-tool',
+ name:'Claude Code',
+ short:'Anthropic\'s terminal-native coding agent with deep codebase understanding',
+ desc:'Claude Code is Anthropic\'s command-line coding agent that operates directly in your terminal. It understands your full codebase context and can autonomously make multi-file edits, run tests, manage git workflows, and handle complex refactoring tasks — all from the command line.',
+ st:['Deep codebase context understanding','Terminal-native workflow','Autonomous multi-file editing','Git-aware with automatic commits'],
+ we:['Requires Anthropic API access','CLI-only — no visual interface','Higher token usage for large codebases'],
+ uc:['Terminal-based development workflows','Large-scale codebase refactoring','Automated testing and CI integration','Git workflow automation'],
+ url:'https://claude.com',m:{p:9,e:6,c:7,f:8,d:7}},
+
+{id:'cursor',cat:'tools',tag:'IDE',tc:'t-tool',
+ name:'Cursor',
+ short:'AI-first editor with parallel agents and magical autocomplete',
+ desc:'Cursor is built to make you "extraordinarily productive." It features autonomous parallel agents that use their own computers to build, test, and demo features end-to-end. The specialized Tab model delivers "magically accurate" autocomplete that predicts your next action with striking speed. Integrates across terminal, Slack, and GitHub.',
+ st:['Parallel autonomous agents working on their own machines','Best-in-class Tab autocomplete model','Deep integrations: terminal, Slack, GitHub','Trusted by world-class software teams'],
+ we:['Full features require paid subscription','VS Code fork with some compatibility limits','Resource-heavy for large projects'],
+ uc:['Daily coding and feature development','Team collaboration via Slack/GitHub','Autonomous parallel task execution','End-to-end feature building and testing'],
+ url:'https://cursor.com',m:{p:9,e:9,c:9,f:9,d:8}},
+
+{id:'aider',cat:'tools',tag:'CLI',tc:'t-tool',
+ name:'Aider',
+ short:'Open-source AI pair programmer with git-native multi-LLM support',
+ desc:'Aider is an open-source AI pair programming tool that works in your terminal. It edits code directly in your local git repository with automatic commits, maintaining a clean history. Supports multiple LLM backends, giving you flexibility to choose the best model for each task.',
+ st:['Git-native with automatic commit history','Fully open-source','Multi-LLM backend support','Local-first — your code stays on your machine'],
+ we:['Terminal-only interface','Steeper learning curve for beginners','Dependent on chosen LLM quality'],
+ uc:['Git-based development workflows','AI pair programming sessions','Multi-file editing with context','Switching between LLM providers'],
+ url:'https://aider.chat',m:{p:8,e:6,c:8,f:7,d:8}},
+
+{id:'opencode',cat:'tools',tag:'CLI / IDE',tc:'t-tool',
+ name:'OpenCode',
+ short:'Open-source AI agent — 140K stars, 6.5M devs, privacy-first',
+ desc:'OpenCode is the open-source AI coding agent with over 140,000 GitHub stars, 850 contributors, and 6.5 million monthly developers. Features LSP integration for intelligent code understanding, multi-session parallel agents, shareable session links, and a privacy-first architecture that stores zero code or context data. Supports 75+ LLM providers.',
+ st:['140K GitHub stars, 6.5M monthly developers','75+ LLM providers including local models','LSP-enabled for deep code intelligence','Privacy-first: zero code/context storage','Multi-session parallel agents'],
+ we:['Newer compared to established IDEs','Less polished visual interface','Setup complexity for advanced features'],
+ uc:['Privacy-sensitive development environments','Multi-model comparison and workflows','Open-source contribution and collaboration','Terminal and IDE-based coding'],
+ url:'https://opencode.ai',m:{p:8,e:7,c:10,f:8,d:8}},
+
+{id:'cline',cat:'tools',tag:'IDE Extension',tc:'t-tool',
+ name:'Cline',
+ short:'Multi-model coding assistant tuned for frontier AI models',
+ desc:'Cline is an AI coding assistant that\'s specifically tuned for frontier models from Anthropic, OpenAI, Gemini, xAI, and leading open-source labs. Each model is prompted for optimal performance within Cline\'s workflow, ensuring you get the best output regardless of which provider you choose.',
+ st:['Optimized prompting for each frontier model','Supports Anthropic, OpenAI, Gemini, xAI','IDE-native integration','Model-agnostic flexibility'],
+ we:['Dependent on IDE extension ecosystem','Model costs vary significantly','Performance depends on model choice'],
+ uc:['IDE-integrated AI coding assistance','Comparing outputs across frontier models','Flexible model switching per task','Day-to-day code completion and generation'],
+ url:'https://cline.bot',m:{p:8,e:8,c:7,f:7,d:7}},
+
+{id:'continue',cat:'tools',tag:'Extension / Platform',tc:'t-tool',
+ name:'Continue',
+ short:'AI quality control — source-controlled checks on every pull request',
+ desc:'Continue provides "quality control for your software factory." It runs source-controlled AI checks on every pull request, enforcing engineering standards as checks that are decided by humans and executed by AI. Unlike generic AI review, it only enforces what you told it to catch — no surprise bugs, no unsolicited opinions.',
+ st:['AI checks on every pull request','Standards defined as source-controlled markdown','No surprise bugs or unsolicited opinions','Scales with your development velocity'],
+ we:['Focused on review/checks, not code generation','Requires upfront standard definition','Complementary tool — not a standalone IDE'],
+ uc:['Automated code review on PRs','Engineering standards enforcement','Quality gates in CI/CD pipelines','Scaling code review for growing teams'],
+ url:'https://continue.dev',m:{p:8,e:7,c:7,f:7,d:8}},
+
+{id:'windsurf',cat:'tools',tag:'IDE',tc:'t-tool',
+ name:'Windsurf',
+ short:'Dual-agent editor: Cascade (local) + Devin (cloud autonomous)',
+ desc:'Windsurf ships more with local and cloud agents working together. Cascade combines deep codebase understanding with real-time awareness into a collaborative flow. Devin is an autonomous cloud agent for delegating complex tasks — debugging, testing, deployment — while you keep coding locally. Trusted by 1M+ users and 4,000+ enterprises, claiming 94% of code written by AI.',
+ st:['Cascade + Devin dual-agent architecture','1M+ users and 4,000+ enterprise customers','MCP server integration for custom tools','Unified Kanban dashboard for all agents'],
+ we:['Heavy resource consumption','Learning curve for agent features','94% AI-written claim may overstate autonomy'],
+ uc:['Full-stack development with dual agents','Autonomous debugging and deployment','Enterprise team workflows','MCP-integrated custom tool chains'],
+ url:'https://windsurf.com',m:{p:9,e:7,c:8,f:9,d:7}},
+
+{id:'copilot',cat:'tools',tag:'IDE Extension',tc:'t-tool',
+ name:'GitHub Copilot',
+ short:'The most widely adopted AI coding assistant — in every editor',
+ desc:'GitHub Copilot is integrated directly into your editor and handles everything: explaining concepts, completing code, proposing edits, and validating files with agent mode. As the most widely adopted AI coding tool, it benefits from massive ecosystem integration with GitHub\'s platform, making it the default choice for millions of developers.',
+ st:['Widest adoption — millions of developers','Seamless GitHub platform integration','Agent mode for complex multi-step tasks','Works in virtually every editor'],
+ we:['Subscription required for full features','Can generate insecure or incorrect code','Less powerful than specialized tools for complex tasks'],
+ uc:['Code completion and inline suggestions','Learning new languages and frameworks','GitHub-integrated code review workflows','Quick prototyping and boilerplate generation'],
+ url:'https://github.com/features/copilot',m:{p:8,e:9,c:10,f:8,d:9}},
+
+{id:'mimo',cat:'tools',tag:'Platform / Assistant',tc:'t-tool',
+ name:'MiMo',
+ short:'Xiaomi\'s AI assistant for documents, content, dev, and analysis',
+ desc:'MiMo is Xiaomi\'s personal AI assistant platform that handles document generation, news aggregation, content creation, development efficiency, and data analysis. Designed as a versatile productivity tool, it unlocks possibilities across professional workflows with an integrated approach to AI-assisted work.',
+ st:['Multi-purpose: docs, content, dev, analysis','Xiaomi ecosystem integration','Broad workflow coverage','Accessible personal assistant approach'],
+ we:['Newer platform with growing feature set','Limited third-party integrations','Regional availability may vary'],
+ uc:['Document generation and editing','Content creation and aggregation','Development productivity assistance','Data analysis and reporting'],
+ url:'https://aistudio.xiaomimimo.com/',m:{p:7,e:8,c:5,f:7,d:6}},
+
+{id:'trae',cat:'tools',tag:'IDE / Agent',tc:'t-tool',
+ name:'TRAE AI',
+ short:'AI-native dev platform by ByteDance — IDE + SOLO agent + open-source CLI',
+ desc:'TRAE AI is ByteDance\'s AI-native software development platform, composed of three integrated layers: TRAE IDE (an AI-powered IDE similar to Cursor/Windsurf with context-aware code assistance, autocomplete, and multi-agent collaboration), TRAE SOLO (an autonomous responsive coding agent that orchestrates browser, terminal, editor, and documentation to transform ideas into functional software — planning, prototyping, building, testing, and deploying), and Trae Agent CLI (an open-source LLM-based CLI agent for software engineering tasks via natural language, supporting multiple models including OpenAI, Anthropic, Gemini, and Ollama). Together they form a complete development ecosystem where the IDE serves for assisted programming, SOLO delegates full development workflows to autonomous agents, and the CLI handles technical automation.',
+ st:['Three-layer ecosystem: IDE + SOLO agent + open-source CLI','SOLO orchestrates browser, terminal, editor, and docs autonomously','IDE with deep project context understanding and multi-agent collaboration','Open-source CLI agent supporting multiple LLM providers (OpenAI, Anthropic, Gemini, Ollama)','Parallel cloud tasks in SOLO mode (up to 10 simultaneous on Pro plan)','Figma integration and visual progress tracking in SOLO','ByteDance backing with active development and enterprise scale'],
+ we:['Complex platform with learning curve across three components','SOLO mode requires paid plan for full capability','Newer than established competitors (Cursor, Windsurf)','Cloud task limits vary by pricing tier','Ecosystem still maturing — integrations expanding'],
+ uc:['Full-stack web app and SaaS prototyping via SOLO','Assisted coding with AI context in IDE','Open-source CLI automation for technical workflows','Transforming briefings into deployed products','Bug fixing, refactoring, and code optimization','Landing page and MVP rapid creation','Documentation generation and project analysis','Multi-agent development collaboration'],
+ url:'https://trae.ai',m:{p:9,e:7,c:7,f:9,d:6}},
+
+// ── AGENTS (5) ──
+{id:'z-ai',cat:'agents',tag:'Agent',tc:'t-agent',
+ name:'Z.ai',
+ short:'Free AI agent powered by GLM-5.1 — reasoning at zero cost',
+ desc:'Z.ai is a free AI chatbot and agent platform powered by GLM-5.1 and GLM-5 models from Zhipu AI. It offers conversational AI with strong reasoning capabilities, multimodal understanding, and agent functionality at no cost — making frontier AI accessible to everyone.',
+ st:['Completely free access','Powered by GLM-5.1 frontier model','Reasoning and agent capabilities','No usage barriers or subscriptions'],
+ we:['Limited customization and fine-tuning','Primarily chat-focused interface','Dependent on Zhipu AI model updates'],
+ uc:['Free conversational AI access','Reasoning and analysis tasks','Agent experimentation without cost','Research and exploration'],
+ url:'https://z.ai',m:{p:7,e:9,c:6,f:7,d:5}},
+
+{id:'arena-ai',cat:'agents',tag:'Agent',tc:'t-agent',
+ name:'Arena.ai',
+ short:'Fullstack Builder Agent — AI Software Engineer via chat',
+ desc:'Arena.ai is a Fullstack Builder Agent that operates as an AI Software Engineer within a chat interface. Unlike simple chatbots, it functions as a Senior Architect and Developer capable of end-to-end software engineering: database design (SQL/NoSQL), backend APIs, frontend interfaces, and DevOps configuration (Docker, CI/CD). It follows industry standards like Clean Code, SOLID, and Design Patterns. Powered by advanced reasoning models, Arena.ai analyzes PRDs, identifies scalability bottlenecks, and selects the most efficient tech stack for each problem. It delivers code modularly (Auth, Dashboard, Payments) and acts as a Senior Debugger when errors arise.',
+ st:['Fullstack end-to-end: database, backend, frontend, DevOps','Analyzes PRDs and identifies scalability bottlenecks','Modular code delivery for easier review','Senior-level debugging and error correction','Masters hundreds of libraries and frameworks simultaneously','Follows Clean Code, SOLID, and Design Patterns'],
+ we:['Not an IDE — no visual editor or drag-and-drop','Not a hosting server — requires separate deployment','Does not execute commands on local terminal by default','Output quality depends on scope clarity from the user'],
+ uc:['Fullstack application building from PRD to deployment','Architecture design and tech stack selection','Complex debugging and error resolution','Modular development with QA review cycles','Rapid prototyping of web applications','Documentation and deployment guide generation'],
+ url:'https://arena.ai',m:{p:8,e:8,c:6,f:9,d:6}},
+
+{id:'minimax-agent',cat:'agents',tag:'Agent',tc:'t-agent',
+ name:'MiniMax Agent',
+ short:'Multimodal agent platform with text, video, and audio generation',
+ desc:'MiniMax Agent is a platform for building autonomous AI agents with multimodal capabilities. Powered by MiniMax models including M2.7, it enables agents that can generate and process text, video, and audio — going beyond traditional text-only agent frameworks.',
+ st:['True multimodal agent capabilities','Video and audio generation in agents','MiniMax model integration','Creative and multimedia workflows'],
+ we:['Platform maturity still evolving','Documentation gaps for advanced features','Smaller community than major platforms'],
+ uc:['Multimodal agent development','Content automation with video/audio','Creative AI agent workflows','Multimedia processing pipelines'],
+ url:'https://agent.minimax.io',m:{p:7,e:6,c:4,f:8,d:4}},
+
+{id:'replit-agent',cat:'agents',tag:'Agent / IDE',tc:'t-agent',
+ name:'Replit Agent',
+ short:'Parallel agents for full-stack apps — auth, database, and UI in one go',
+ desc:'Replit Agent features parallel agents that run tasks together, keeping progress visible. It handles the full stack seamlessly — authentication, database setup, and UI design — in a browser-based environment. Designed for rapid prototyping and getting from idea to deployed app in minutes.',
+ st:['Parallel agents with visible progress','Full-stack: auth + database + UI handled','Browser-based — zero setup','Rapid idea-to-deployment workflow'],
+ we:['Replit platform lock-in','Resource limits on free tier','Less control over infrastructure details'],
+ uc:['Rapid full-stack prototyping','Non-developer app building','Browser-based development','Quick MVP deployment'],
+ url:'https://replit.com',m:{p:8,e:9,c:8,f:8,d:7}},
+
+{id:'emergent',cat:'agents',tag:'Agent',tc:'t-agent',
+ name:'Emergent',
+ short:'Build full-stack web and mobile apps in minutes',
+ desc:'Emergent is a platform for building full-stack web and mobile applications in minutes. Used worldwide by developers building and launching real applications rapidly, it bridges the gap between idea and deployed product with AI-driven code generation for both web and mobile platforms.',
+ st:['Web and mobile app generation','Minutes from idea to working app','Full-stack code generation','Worldwide developer community'],
+ we:['Newer platform with limited track record','Customization depth may be limited','Dependent on AI generation quality'],
+ uc:['Mobile app prototyping','Web application rapid development','MVP building and validation','Cross-platform app creation'],
+ url:'https://app.emergent.sh/',m:{p:7,e:9,c:5,f:8,d:5}},
+
+// ── LOCAL (3) ──
+{id:'ollama',cat:'local',tag:'Local Runtime',tc:'t-local',
+ name:'Ollama',
+ short:'The simplest way to run LLMs locally — zero cloud dependency',
+ desc:'Ollama provides the easiest way to run large language models on your own hardware. With a simple CLI and API, you can download and run open-source models with zero cloud dependency. It handles model management, quantization, and serving out of the box — making local AI accessible to everyone.',
+ st:['Dead-simple setup and usage','Complete privacy — zero cloud dependency','Wide model support (Llama, Mistral, Qwen, etc.)','Active community and frequent updates'],
+ we:['Requires local GPU or capable hardware','Slower than cloud inference for large models','Memory limitations on consumer hardware'],
+ uc:['Privacy-first AI development','Offline and air-gapped environments','Local model testing and experimentation','Self-hosted API for applications'],
+ url:'https://ollama.com',m:{p:7,e:9,c:9,f:7,d:8}},
+
+{id:'vllm',cat:'local',tag:'Local Runtime',tc:'t-local',
+ name:'vLLM',
+ short:'High-throughput inference engine with PagedAttention for production',
+ desc:'vLLM is a high-throughput and memory-efficient inference engine for LLMs. Its PagedAttention technology dramatically improves serving efficiency by managing attention memory like virtual memory pages. The go-to choice for self-hosted production inference at scale.',
+ st:['PagedAttention for memory efficiency','High-throughput production serving','Industry-standard for self-hosted inference','Supports wide range of model architectures'],
+ we:['Complex initial setup and configuration','Requires GPU cluster for optimal performance','Steeper learning curve than Ollama'],
+ uc:['Production self-hosted inference','High-throughput API serving','GPU cluster deployments','Enterprise-scale model serving'],
+ url:'https://github.com/vllm-project/vllm',m:{p:9,e:4,c:8,f:8,d:7}},
+
+{id:'open-weight',cat:'local',tag:'Ecosystem',tc:'t-eco',
+ name:'Open-weight Models',
+ short:'The growing ecosystem of freely available model weights',
+ desc:'The open-weight model ecosystem includes GLM, Kimi variants, Qwen, Llama, Mistral, and many more. These models enable full sovereignty over AI infrastructure with no vendor lock-in, customizable fine-tuning, and the ability to deploy anywhere — from cloud to edge to air-gapped environments.',
+ st:['Full sovereignty and no vendor lock-in','Customizable via fine-tuning','Community-driven rapid improvement','Deploy anywhere: cloud, edge, or offline'],
+ we:['Requires infrastructure expertise','Quality varies across models and sizes','Fine-tuning demands compute resources'],
+ uc:['Custom model fine-tuning','Sovereign AI deployments','Research and experimentation','Air-gapped and regulated environments'],
+ url:'https://ollama.com',m:{p:8,e:5,c:9,f:8,d:7}}
+];
+
+let S={cat:'models',tool:null,q:'',exp:{models:true}};
+
+function nav(cat,tool){S.cat=cat;S.tool=tool||null;S.q='';document.getElementById('search').value='';render();closeMob()}
+function render(){rSide();rBc();rCards();rDetail()}
+
+function rSide(){
+  const el=document.getElementById('sidebar-nav');
+  el.innerHTML=CATS.map(c=>{
+    const open=!!S.exp[c.id];const act=S.cat===c.id;const tools=T.filter(t=>t.cat===c.id);
+    return`<div class="nav-group"><div class="nav-gh${open?' open':''}${act?' active':''}" onclick="tog('${c.id}')"><span class="ni">${c.icon}</span><span>${c.name}</span><span class="arrow">▶</span></div><div class="nav-items${open?' open':''}">${tools.map(t=>`<div class="nav-link${S.tool===t.id?' active':''}" onclick="nav('${c.id}','${t.id}')">${t.name}</div>`).join('')}</div></div>`;
+  }).join('');
+}
+
+function tog(id){S.exp[id]=!S.exp[id];S.cat=id;S.tool=null;render()}
+
+function rBc(){
+  const c=CATS.find(x=>x.id===S.cat);const t=S.tool?T.find(x=>x.id===S.tool):null;
+  document.getElementById('breadcrumb').innerHTML=`<span class="bc-cat">${c?c.icon+' '+c.name:''}</span>${t?'<span class="bc-sep">/</span><span class="bc-tool">'+t.name+'</span>':''}`;
+  document.getElementById('topbar-right').textContent=c?c.sub:'';
+}
+
+function filtered(){let list=T.filter(t=>t.cat===S.cat);if(S.q){const q=S.q.toLowerCase();list=T.filter(t=>t.name.toLowerCase().includes(q)||t.short.toLowerCase().includes(q))}return list;}
+
+function rCards(){
+  const list=filtered();const el=document.getElementById('card-list');
+  document.getElementById('card-head').textContent=`${list.length} tool${list.length!==1?'s':''}${S.q?' found':''}`;
+  if(!list.length){el.innerHTML='<div class="empty-state"><div class="es-icon">🔍</div><h3>No results</h3><p>Try a different search or browse a category.</p></div>';return}
+  el.innerHTML=list.map((t,i)=>`<div class="card${S.tool===t.id?' active':''}" onclick="nav('${t.cat}','${t.id}')" style="animation-delay:${i*0.03}s"><div class="card-name">${t.name}</div><div class="card-desc">${t.short}</div><span class="card-tag ${t.tc}">${t.tag}</span></div>`).join('');
+}
+
+function rDetail(){
+  const panel=document.getElementById('detail-panel');const mob=window.innerWidth<=900;
+  if(!S.tool){panel.innerHTML='<div class="empty-state"><div class="es-icon">💡</div><h3>Select a tool</h3><p>Pick a tool from the list to explore its strengths, weaknesses, and use cases.</p></div>';if(mob)panel.classList.remove('show');return;}
+  const t=T.find(x=>x.id===S.tool);if(!t)return;
+  panel.innerHTML=`${mob?'<div class="detail-inner"><button class="back-btn" onclick="closeDet()">← Back</button>':'<div class="detail-inner">'}<div class="dh"><span class="tag ${t.tc}">${t.tag}</span><h2>${t.name}</h2><p class="desc">${t.desc}</p></div><div class="stats"><div class="stat"><div class="stat-val">${t.m.p}/10</div><div class="stat-lbl">Performance</div></div><div class="stat"><div class="stat-val">${t.m.e}/10</div><div class="stat-lbl">Ease of Use</div></div><div class="stat"><div class="stat-val">${t.m.c}/10</div><div class="stat-lbl">Community</div></div><div class="stat"><div class="stat-val">${t.m.f}/10</div><div class="stat-lbl">Features</div></div><div class="stat"><div class="stat-val">${t.m.d}/10</div><div class="stat-lbl">Docs</div></div></div><div class="radar-box">${radarSVG(t.m)}<div class="radar-leg">${[{l:'Performance',v:t.m.p,c:'var(--lime)'},{l:'Ease of Use',v:t.m.e,c:'var(--lilac)'},{l:'Community',v:t.m.c,c:'var(--blue)'},{l:'Features',v:t.m.f,c:'var(--orange)'},{l:'Documentation',v:t.m.d,c:'var(--cyan)'}].map(x=>`<div class="rl-item"><span class="rl-dot" style="background:${x.c}"></span><span>${x.l}</span><span class="rl-val">${x.v}/10</span></div>`).join('')}</div></div><div class="ds strength"><h3>Strengths</h3><ul class="ds-list">${t.st.map(s=>`<li>${s}</li>`).join('')}</ul></div><div class="ds weak"><h3>Weaknesses</h3><ul class="ds-list">${t.we.map(w=>`<li>${w}</li>`).join('')}</ul></div><div class="ds use"><h3>Use Cases</h3><ul class="ds-list">${t.uc.map(u=>`<li>${u}</li>`).join('')}</ul></div><a href="${t.url}" target="_blank" rel="noopener" class="cta">Open Tool <span class="arr">→</span></a></div>`;
+  if(mob)panel.classList.add('show');panel.scrollTop=0;
+}
+
+function closeDet(){S.tool=null;document.getElementById('detail-panel').classList.remove('show');rBc()}
+
+function radarSVG(m){
+  const L=['Performance','Ease','Community','Features','Docs'];const V=[m.p,m.e,m.c,m.f,m.d];const cx=105,cy=105,R=75;
+  const A=L.map((_,i)=>Math.PI*2*i/5-Math.PI/2);const pt=(v,i)=>{const r=R*(v/10);return[cx+r*Math.cos(A[i]),cy+r*Math.sin(A[i])]};
+  const grid=[2,4,6,8,10].map(l=>{const pts=A.map((a,i)=>{const r=R*(l/10);return`${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`});return`<polygon points="${pts.join(' ')}" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>`});
+  const axes=A.map(a=>`<line x1="${cx}" y1="${cy}" x2="${cx+R*Math.cos(a)}" y2="${cy+R*Math.sin(a)}" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>`);
+  const dp=V.map((v,i)=>pt(v,i));const dots=dp.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#A3FF12" opacity="0.85"><animate attributeName="r" values="3;5;3" dur="2.5s" repeatCount="indefinite"/></circle>`);
+  const lbls=A.map((a,i)=>{const r=R+20;return`<text x="${cx+r*Math.cos(a)}" y="${cy+r*Math.sin(a)}" text-anchor="middle" dominant-baseline="middle" fill="#94A3B8" font-size="8.5" font-family="DM Mono,monospace">${L[i]}</text>`});
+  return`<svg width="210" height="210" viewBox="0 0 210 210" style="flex-shrink:0">${grid.join('')}${axes.join('')}<polygon points="${dp.map(p=>p.join(',')).join(' ')}" fill="rgba(163,255,18,0.08)" stroke="#A3FF12" stroke-width="1.5" stroke-linejoin="round"/>${dots.join('')}${lbls.join('')}</svg>`;
+}
+
+const sidebar=document.getElementById('sidebar'),overlay=document.getElementById('overlay');
+document.getElementById('menu-btn').onclick=()=>{sidebar.classList.toggle('open');overlay.classList.toggle('show')};
+overlay.onclick=closeMob;
+function closeMob(){sidebar.classList.remove('open');overlay.classList.remove('show')}
+document.getElementById('search').oninput=e=>{S.q=e.target.value;S.tool=null;rCards();rDetail();rBc()};
+render();
+</script>
+</body>
+</html>
